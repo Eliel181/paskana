@@ -6,16 +6,21 @@
       <p class="text-text-dark/70 text-sm mt-1">Monitorea y despacha las comandas del día en tiempo real.</p>
     </div>
 
-    <!-- Bluetooth Printer Status/Config Button -->
-    <button (click)="isBtModalOpen = true"
-      class="flex items-center gap-2 px-4 py-2.5 bg-white border rounded-2xl shadow-xs hover:shadow-md transition-all cursor-pointer self-start sm:self-center"
-      [ngClass]="btPrintService.isConnected() ? 'border-emerald-300 bg-emerald-50/50 text-emerald-800' : 'border-cream text-moss'">
-      <div class="w-2.5 h-2.5 rounded-full" [ngClass]="btPrintService.isConnected() ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'"></div>
-      <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-      </svg>
-      <span class="text-xs font-bold">{{ btPrintService.isConnected() ? btPrintService.deviceName() : 'Impresora Bluetooth' }}</span>
-    </button>
+    <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
+      <!-- Daily Orders PDF Export Button -->
+      <app-daily-orders-pdf [orders]="orders()" [selectedDate]="selectedDate()" />
+
+      <!-- Bluetooth Printer Status/Config Button -->
+      <button (click)="isBtModalOpen = true"
+        class="flex items-center gap-2 px-4 py-2.5 bg-white border rounded-2xl shadow-xs hover:shadow-md transition-all cursor-pointer"
+        [ngClass]="btPrintService.isConnected() ? 'border-emerald-300 bg-emerald-50/50 text-emerald-800' : 'border-cream text-moss'">
+        <div class="w-2.5 h-2.5 rounded-full" [ngClass]="btPrintService.isConnected() ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'"></div>
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+        </svg>
+        <span class="text-xs font-bold">{{ btPrintService.isConnected() ? btPrintService.deviceName() : 'Impresora Bluetooth' }}</span>
+      </button>
+    </div>
   </div>
 
   <!-- Date Slider Selector -->

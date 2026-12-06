@@ -11,13 +11,14 @@ import pdfMake from 'pdfmake/build/pdfmake';
 import pdfFonts from 'pdfmake/build/vfs_fonts';
 import { BluetoothPrinterModalComponent } from '../bluetooth-printer-modal/bluetooth-printer-modal.component';
 import { BluetoothPrintService } from '../../../core/services/bluetooth-print.service';
+import { DailyOrdersPdfComponent } from '../daily-orders-pdf/daily-orders-pdf.component';
 
 // Configurar fuentes virtuales de pdfmake
 pdfMake.vfs = pdfFonts && pdfFonts.pdfMake ? pdfFonts.pdfMake.vfs : pdfMake.vfs;
 
 @Component({
   selector: 'app-all-orders',
-  imports: [CommonModule, MyOrdersComponent, FormsModule, BluetoothPrinterModalComponent],
+  imports: [CommonModule, MyOrdersComponent, FormsModule, BluetoothPrinterModalComponent, DailyOrdersPdfComponent],
   templateUrl: './all-orders.component.html',
   styleUrl: './all-orders.component.css'
 })
