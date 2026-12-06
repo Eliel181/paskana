@@ -373,7 +373,17 @@ export class BluetoothPrintService {
       .align('left');
 
     if (pedido.metodoPago) {
-      builder.textLine(`Pago: ${pedido.metodoPago}`);
+      if (pedido.metodoPago === 'mixto') {
+        builder.textLine(`Pago: Dividido (Mixto)`);
+        if (pedido.pagoEfectivo != null) {
+          builder.textLine(`  - Efectivo: $${Number(pedido.pagoEfectivo).toLocaleString('es-AR')}`);
+        }
+        if (pedido.pagoTransferencia != null) {
+          builder.textLine(`  - Transf: $${Number(pedido.pagoTransferencia).toLocaleString('es-AR')}`);
+        }
+      } else {
+        builder.textLine(`Pago: ${pedido.metodoPago}`);
+      }
     }
 
     builder

@@ -1,8 +1,9 @@
-import { Component, OnDestroy, OnInit, inject, Input, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FirestoreService } from '../../../core/services/firestore.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { catchError, of, tap } from 'rxjs';
 import { Pedido } from '../../../core/interfaces/pedido.model';
 
 @Component({
@@ -11,68 +12,45 @@ import { Pedido } from '../../../core/interfaces/pedido.model';
   templateUrl: './my-orders.component.html',
   styleUrl: './my-orders.component.css'
 })
-export class MyOrdersComponent implements OnInit, OnDestroy, OnChanges {
+export class MyOrdersComponent {
   private firestoreService = inject(FirestoreService);
   private authService = inject(AuthService);
   private router = inject(Router);
-  private subscription: Subscription | null = null;
 
-  @Input() selectedDate: Date = new Date();
-  @Output() printOrder = new EventEmitter<Pedido>();
-  @Output() manageOrder = new EventEmitter<Pedido>();
+  selectedDate = input<Date>(new Date());
+  printOrder = output<Pedido>();
+  manageOrder = output<Pedido>();
 
-  isLoading = true;
-  allOrders: Pedido[] = [];
-  orders: Pedido[] = [];
+  isLoading = signal(true);
   expandedOrderId: string | null = null;
 
-  ngOnInit(): void {
+  allOrders = toSignal(
+    this.firestoreService.getCollection<Pedido>('pedidos').pipe(
+      tap(() => this.isLoading.set(false)),
+      catchError((err) => {
+        console.error('Error al cargar mis pedidos:', err);
+        this.isLoading.set(false);
+        return of([] as Pedido[]);
+      })
+    ),
+    { initialValue: [] as Pedido[] }
+  );
+
+  orders = computed<Pedido[]>(() => {
     const currentUser = this.authService.currentUser();
     if (!currentUser) {
-      this.isLoading = false;
-      return;
+      return [];
     }
 
-    this.subscription = this.firestoreService
-      .getCollection<Pedido>('pedidos')
-      .subscribe({
-        next: (data) => {
-          this.allOrders = data;
-          this.filterOrders();
-          this.isLoading = false;
-        },
-        error: (err) => {
-          console.error('Error al cargar mis pedidos:', err);
-          this.isLoading = false;
-        }
-      });
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['selectedDate'] && !changes['selectedDate'].firstChange) {
-      this.filterOrders();
-    }
-  }
-
-  ngOnDestroy(): void {
-    this.subscription?.unsubscribe();
-  }
-
-  filterOrders(): void {
-    const currentUser = this.authService.currentUser();
-    if (!currentUser) {
-      this.orders = [];
-      return;
-    }
-
-    this.orders = this.allOrders
-      .filter(o => o.usuarioId === currentUser.uid && this.isSameDay(o.fechaCreacion, this.selectedDate))
+    const targetDate = this.selectedDate();
+    return this.allOrders()
+      .filter(o => o.usuarioId === currentUser.uid && this.isSameDay(o.fechaCreacion, targetDate))
       .sort((a, b) => {
         const dateA = this.getJsDate(a.fechaCreacion).getTime();
         const dateB = this.getJsDate(b.fechaCreacion).getTime();
         return dateB - dateA; // Sort newest first
       });
-  }
+  });
 
   isSameDay(dateInput: any, targetDate: Date): boolean {
     if (!dateInput) return false;

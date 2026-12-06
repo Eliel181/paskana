@@ -1,7 +1,8 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FirestoreService } from '../../../core/services/firestore.service';
 import { Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { catchError, of, tap } from 'rxjs';
 import { Pedido } from '../../../core/interfaces/pedido.model';
 import { MyOrdersComponent } from '../my-orders/my-orders.component';
 import { CommonModule } from '@angular/common';
@@ -20,23 +21,52 @@ pdfMake.vfs = pdfFonts && pdfFonts.pdfMake ? pdfFonts.pdfMake.vfs : pdfMake.vfs;
   templateUrl: './all-orders.component.html',
   styleUrl: './all-orders.component.css'
 })
-export class AllOrdersComponent implements OnInit, OnDestroy {
+export class AllOrdersComponent {
   private firestoreService = inject(FirestoreService);
   public btPrintService = inject(BluetoothPrintService);
   private router = inject(Router);
-  private subscription: Subscription | null = null;
 
-  isLoading = true;
-  allOrders: Pedido[] = [];
-  orders: Pedido[] = [];
+  isLoading = signal(true);
   activeTab: 'pedidos' | 'mis-pedidos' = 'pedidos';
 
   // Bluetooth Modal State
   isBtModalOpen = false;
 
   // Date Slider State
-  selectedDate: Date = new Date();
-  dateSliderItems: Date[] = [];
+  selectedDate = signal<Date>(new Date());
+  dateSliderItems = computed<Date[]>(() => {
+    const items: Date[] = [];
+    const base = this.selectedDate();
+    for (let i = -3; i <= 3; i++) {
+      const d = new Date(base);
+      d.setDate(d.getDate() + i);
+      items.push(d);
+    }
+    return items;
+  });
+
+  allOrders = toSignal(
+    this.firestoreService.getCollection<Pedido>('pedidos').pipe(
+      tap(() => this.isLoading.set(false)),
+      catchError((err) => {
+        console.error('Error al cargar pedidos:', err);
+        this.isLoading.set(false);
+        return of([] as Pedido[]);
+      })
+    ),
+    { initialValue: [] as Pedido[] }
+  );
+
+  orders = computed<Pedido[]>(() => {
+    const targetDate = this.selectedDate();
+    return this.allOrders()
+      .filter(o => this.isSameDay(o.fechaCreacion, targetDate))
+      .sort((a, b) => {
+        const dateA = this.getJsDate(a.fechaCreacion).getTime();
+        const dateB = this.getJsDate(b.fechaCreacion).getTime();
+        return dateB - dateA; // Sort newest first
+      });
+  });
 
   // Accordion State
   expandedOrderId: string | null = null;
@@ -49,54 +79,22 @@ export class AllOrdersComponent implements OnInit, OnDestroy {
   editEstado: any = 'pendiente';
   editEstaPagado: boolean = false;
   editMetodoPago: any = 'por cobrar';
+  editPagoEfectivo: number = 0;
+  editPagoTransferencia: number = 0;
   isSaving = false;
 
-  ngOnInit(): void {
-    this.generateDateSlider();
-    this.subscription = this.firestoreService
-      .getCollection<Pedido>('pedidos')
-      .subscribe({
-        next: (data) => {
-          this.allOrders = data;
-          this.filterOrders();
-          this.isLoading = false;
-        },
-        error: (err) => {
-          console.error('Error al cargar pedidos:', err);
-          this.isLoading = false;
-        }
-      });
-  }
-
-  ngOnDestroy(): void {
-    this.subscription?.unsubscribe();
-  }
-
-  // Generate date items for the horizontal slider (centered on selectedDate)
-  generateDateSlider() {
-    const items: Date[] = [];
-    for (let i = -3; i <= 3; i++) {
-      const d = new Date(this.selectedDate);
-      d.setDate(d.getDate() + i);
-      items.push(d);
-    }
-    this.dateSliderItems = items;
-  }
-
   selectDate(date: Date) {
-    this.selectedDate = new Date(date);
-    this.generateDateSlider();
-    this.filterOrders();
+    this.selectedDate.set(new Date(date));
   }
 
   previousDay() {
-    const newDate = new Date(this.selectedDate);
+    const newDate = new Date(this.selectedDate());
     newDate.setDate(newDate.getDate() - 1);
     this.selectDate(newDate);
   }
 
   nextDay() {
-    const newDate = new Date(this.selectedDate);
+    const newDate = new Date(this.selectedDate());
     newDate.setDate(newDate.getDate() + 1);
     this.selectDate(newDate);
   }
@@ -126,16 +124,6 @@ export class AllOrdersComponent implements OnInit, OnDestroy {
       const day = parseInt(parts[2], 10);
       this.selectDate(new Date(year, month, day));
     }
-  }
-
-  filterOrders(): void {
-    this.orders = this.allOrders
-      .filter(o => this.isSameDay(o.fechaCreacion, this.selectedDate))
-      .sort((a, b) => {
-        const dateA = this.getJsDate(a.fechaCreacion).getTime();
-        const dateB = this.getJsDate(b.fechaCreacion).getTime();
-        return dateB - dateA; // Sort newest first
-      });
   }
 
   isSameDay(date1: any, date2: Date): boolean {
@@ -246,6 +234,32 @@ export class AllOrdersComponent implements OnInit, OnDestroy {
           ],
           margin: [0, 2, 0, 4]
         },
+
+        ...(order.metodoPago ? [
+          {
+            columns: [
+              { text: 'PAGO:', fontSize: 8, bold: true },
+              { text: (order.metodoPago === 'mixto' ? 'Dividido (Mixto)' : order.metodoPago).toUpperCase(), fontSize: 8, bold: true, alignment: 'right' }
+            ],
+            margin: [0, 1, 0, order.metodoPago === 'mixto' ? 1 : 4]
+          },
+          ...(order.metodoPago === 'mixto' ? [
+            {
+              columns: [
+                { text: '  - Efectivo:', fontSize: 7.5 },
+                { text: this.formatPrice(order.pagoEfectivo || 0), fontSize: 7.5, alignment: 'right' }
+              ],
+              margin: [0, 0, 0, 1]
+            },
+            {
+              columns: [
+                { text: '  - Transferencia:', fontSize: 7.5 },
+                { text: this.formatPrice(order.pagoTransferencia || 0), fontSize: 7.5, alignment: 'right' }
+              ],
+              margin: [0, 0, 0, 4]
+            }
+          ] : [])
+        ] : []),
         
         { text: separator, fontSize: 7, alignment: 'center', margin: [0, 2, 0, 4] },
         { text: 'NO VÁLIDO COMO FACTURA', fontSize: 8, bold: true, alignment: 'center', margin: [0, 0, 0, 3] },
@@ -279,6 +293,8 @@ export class AllOrdersComponent implements OnInit, OnDestroy {
       })),
       montoTotal: order.total,
       metodoPago: order.metodoPago || 'Efectivo',
+      pagoEfectivo: order.pagoEfectivo,
+      pagoTransferencia: order.pagoTransferencia,
       estado: order.estado
     };
 
@@ -294,6 +310,96 @@ export class AllOrdersComponent implements OnInit, OnDestroy {
     this.editEstado = order.estado;
     this.editEstaPagado = !!order.estaPagado;
     this.editMetodoPago = order.metodoPago || 'por cobrar';
+
+    const total = order.total || 0;
+    if (order.metodoPago === 'mixto') {
+      this.editPagoEfectivo = order.pagoEfectivo !== undefined ? order.pagoEfectivo : Math.round(total / 2);
+      this.editPagoTransferencia = order.pagoTransferencia !== undefined ? order.pagoTransferencia : (total - this.editPagoEfectivo);
+    } else if (order.metodoPago === 'efectivo') {
+      this.editPagoEfectivo = total;
+      this.editPagoTransferencia = 0;
+    } else if (order.metodoPago === 'transferencia') {
+      this.editPagoEfectivo = 0;
+      this.editPagoTransferencia = total;
+    } else {
+      this.editPagoEfectivo = Math.round(total / 2);
+      this.editPagoTransferencia = total - this.editPagoEfectivo;
+    }
+  }
+
+  selectMetodoPago(pm: any) {
+    this.editMetodoPago = pm;
+    if (!this.orderToManage) return;
+    const total = this.orderToManage.total || 0;
+
+    if (pm === 'mixto') {
+      if (!this.editPagoEfectivo && !this.editPagoTransferencia) {
+        this.editPagoEfectivo = Math.round(total / 2);
+        this.editPagoTransferencia = total - this.editPagoEfectivo;
+      }
+    } else if (pm === 'efectivo') {
+      this.editPagoEfectivo = total;
+      this.editPagoTransferencia = 0;
+    } else if (pm === 'transferencia') {
+      this.editPagoEfectivo = 0;
+      this.editPagoTransferencia = total;
+    }
+  }
+
+  onSliderChange(val: any) {
+    if (!this.orderToManage) return;
+    const total = this.orderToManage.total || 0;
+    let num = Number(val);
+    if (isNaN(num)) num = 0;
+    if (num < 0) num = 0;
+    if (num > total) num = total;
+    this.editPagoEfectivo = Math.round(num);
+    this.editPagoTransferencia = Math.max(0, total - this.editPagoEfectivo);
+  }
+
+  onEfectivoInputChange(val: any) {
+    if (!this.orderToManage) return;
+    const total = this.orderToManage.total || 0;
+    let num = Number(val);
+    if (isNaN(num) || num < 0) num = 0;
+    if (num > total) num = total;
+    this.editPagoEfectivo = num;
+    this.editPagoTransferencia = Math.max(0, total - num);
+  }
+
+  onTransferenciaInputChange(val: any) {
+    if (!this.orderToManage) return;
+    const total = this.orderToManage.total || 0;
+    let num = Number(val);
+    if (isNaN(num) || num < 0) num = 0;
+    if (num > total) num = total;
+    this.editPagoTransferencia = num;
+    this.editPagoEfectivo = Math.max(0, total - num);
+  }
+
+  setSplitPreset(tipo: '50-50' | 'efectivo-total' | 'transferencia-total') {
+    if (!this.orderToManage) return;
+    const total = this.orderToManage.total || 0;
+    if (tipo === '50-50') {
+      this.editPagoEfectivo = Math.round(total / 2);
+      this.editPagoTransferencia = total - this.editPagoEfectivo;
+    } else if (tipo === 'efectivo-total') {
+      this.editPagoEfectivo = total;
+      this.editPagoTransferencia = 0;
+    } else if (tipo === 'transferencia-total') {
+      this.editPagoEfectivo = 0;
+      this.editPagoTransferencia = total;
+    }
+  }
+
+  get porcentajeEfectivo(): number {
+    if (!this.orderToManage || !this.orderToManage.total) return 0;
+    return Math.round((this.editPagoEfectivo / this.orderToManage.total) * 100);
+  }
+
+  get porcentajeTransferencia(): number {
+    if (!this.orderToManage || !this.orderToManage.total) return 0;
+    return 100 - this.porcentajeEfectivo;
   }
 
   editarPedido(order: Pedido) {
@@ -304,12 +410,30 @@ export class AllOrdersComponent implements OnInit, OnDestroy {
     if (!this.orderToManage || this.isSaving) return;
     try {
       this.isSaving = true;
-      await this.firestoreService.updateDocument('pedidos', this.orderToManage.id, {
+      const total = this.orderToManage.total || 0;
+
+      const payload: any = {
         estado: this.editEstado,
         estaPagado: this.editEstaPagado,
         metodoPago: this.editMetodoPago,
         fechaActualizacion: new Date()
-      });
+      };
+
+      if (this.editMetodoPago === 'mixto') {
+        payload.pagoEfectivo = this.editPagoEfectivo;
+        payload.pagoTransferencia = this.editPagoTransferencia;
+      } else if (this.editMetodoPago === 'efectivo') {
+        payload.pagoEfectivo = total;
+        payload.pagoTransferencia = 0;
+      } else if (this.editMetodoPago === 'transferencia') {
+        payload.pagoEfectivo = 0;
+        payload.pagoTransferencia = total;
+      } else {
+        payload.pagoEfectivo = 0;
+        payload.pagoTransferencia = 0;
+      }
+
+      await this.firestoreService.updateDocument('pedidos', this.orderToManage.id, payload);
       this.orderToManage = null;
     } catch (err) {
       console.error('Error al actualizar pedido:', err);
@@ -319,20 +443,20 @@ export class AllOrdersComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Dashboard Stats Getters (filters only the selected date's active orders)
-  get totalSales(): number {
-    return this.orders
+  // Dashboard Stats Computed Signals (filters only the selected date's active orders)
+  totalSales = computed<number>(() =>
+    this.orders()
       .filter(o => o.estado !== 'cancelado')
-      .reduce((sum, o) => sum + o.total, 0);
-  }
+      .reduce((sum, o) => sum + o.total, 0)
+  );
 
-  get activeOrdersCount(): number {
-    return this.orders.filter(o => ['pendiente', 'en_preparacion', 'listo'].includes(o.estado)).length;
-  }
+  activeOrdersCount = computed<number>(() =>
+    this.orders().filter(o => ['pendiente', 'en_preparacion', 'listo'].includes(o.estado)).length
+  );
 
-  get readyOrdersCount(): number {
-    return this.orders.filter(o => o.estado === 'listo').length;
-  }
+  readyOrdersCount = computed<number>(() =>
+    this.orders().filter(o => o.estado === 'listo').length
+  );
 
   getJsDate(dateInput: any): Date {
     if (!dateInput) return new Date();

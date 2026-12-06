@@ -13,6 +13,8 @@ export interface Pedido {
     total: number;
 
     metodoPago: MetodoPago;
+    pagoEfectivo?: number;
+    pagoTransferencia?: number;
 
     observaciones?: string;
     mesa?: number;
@@ -47,4 +49,5 @@ export type MetodoPago =
     | 'efectivo'
     | 'debito'
     | 'credito'
-    | 'transferencia';
+    | 'transferencia'
+    | 'mixto';

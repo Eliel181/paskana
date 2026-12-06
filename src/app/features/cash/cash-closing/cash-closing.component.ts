@@ -106,6 +106,10 @@ export class CashClosingComponent implements OnInit, OnDestroy {
                 case 'transferencia':
                   transferencia += total;
                   break;
+                case 'mixto':
+                  efectivo += (pedido.pagoEfectivo ?? 0);
+                  transferencia += (pedido.pagoTransferencia ?? 0);
+                  break;
               }
             }
           });

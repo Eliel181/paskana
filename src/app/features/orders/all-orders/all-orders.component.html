@@ -31,8 +31,8 @@
 
     <!-- Slider Dates -->
     <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth flex-1 justify-center py-1">
-      @for (dateItem of dateSliderItems; track dateItem.getTime()) {
-      <button (click)="selectDate(dateItem)" [class]="isSameDay(dateItem, selectedDate)
+      @for (dateItem of dateSliderItems(); track dateItem.getTime()) {
+      <button (click)="selectDate(dateItem)" [class]="isSameDay(dateItem, selectedDate())
             ? 'bg-leaf text-cream border-leaf shadow-sm scale-105 font-bold' 
             : 'bg-cream/30 text-text-dark hover:bg-cream/85 border-cream/60'"
         class="flex flex-col items-center justify-center min-w-[56px] py-1.5 px-2.5 rounded-xl border transition-all cursor-pointer">
@@ -64,7 +64,7 @@
         </svg>
       </button>
       <input #dateInput type="date" class="absolute opacity-0 pointer-events-none w-0 h-0"
-        [value]="formatDateForInput(selectedDate)" (change)="onDateChanged($event)">
+        [value]="formatDateForInput(selectedDate())" (change)="onDateChanged($event)">
     </div>
   </div>
 
@@ -101,7 +101,7 @@
       </div>
       <div>
         <span class="text-[10px] uppercase tracking-wider text-text-dark/40 font-bold block">Ventas del Día</span>
-        <span class="text-xl font-bold text-moss font-mono">{{ formatPrice(totalSales) }}</span>
+        <span class="text-xl font-bold text-moss font-mono">{{ formatPrice(totalSales()) }}</span>
       </div>
       <div class="absolute -right-6 -bottom-6 w-20 h-20 bg-leaf/5 rounded-full blur-xl pointer-events-none"></div>
     </div>
@@ -118,7 +118,7 @@
       </div>
       <div>
         <span class="text-[10px] uppercase tracking-wider text-text-dark/40 font-bold block">Pedidos Activos</span>
-        <span class="text-xl font-bold text-moss font-mono">{{ activeOrdersCount }}</span>
+        <span class="text-xl font-bold text-moss font-mono">{{ activeOrdersCount() }}</span>
       </div>
       <div class="absolute -right-6 -bottom-6 w-20 h-20 bg-amber-500/5 rounded-full blur-xl pointer-events-none"></div>
     </div>
@@ -134,7 +134,7 @@
       </div>
       <div>
         <span class="text-[10px] uppercase tracking-wider text-text-dark/40 font-bold block">Listos para Despacho</span>
-        <span class="text-xl font-bold text-moss font-mono">{{ readyOrdersCount }}</span>
+        <span class="text-xl font-bold text-moss font-mono">{{ readyOrdersCount() }}</span>
       </div>
       <div class="absolute -right-6 -bottom-6 w-20 h-20 bg-emerald-500/5 rounded-full blur-xl pointer-events-none">
       </div>
@@ -143,7 +143,7 @@
 
   <!-- Main Orders List -->
   <div class="space-y-4">
-    @if (isLoading) {
+    @if (isLoading()) {
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       @for (s of [1,2,3,4,5,6]; track $index) {
       <div class="bg-white rounded-2xl border border-cream/70 p-5 space-y-4 animate-pulse">
@@ -164,8 +164,8 @@
     </div>
     }
 
-    @if (!isLoading) {
-    @if (orders.length === 0) {
+    @if (!isLoading()) {
+    @if (orders().length === 0) {
     <div class="bg-white border border-cream/50 rounded-2xl p-12 text-center max-w-md mx-auto my-8">
       <div class="text-moss/35 flex justify-center mb-4">
         <svg class="w-12 h-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
@@ -179,7 +179,7 @@
     } @else {
     <!-- Orders Accordion List -->
     <div class="flex flex-col gap-3.5">
-      @for (order of orders; track order.id) {
+      @for (order of orders(); track order.id) {
       <div
         class="bg-white rounded-2xl border border-cream/80 overflow-hidden hover:shadow-md transition-all duration-300">
 
@@ -278,7 +278,14 @@
               <div>
                 <span class="text-[9px] uppercase tracking-wider text-text-dark/40 font-bold block">Método de
                   Pago</span>
-                <span class="font-semibold text-moss capitalize">{{ order.metodoPago }}</span>
+                <span class="font-semibold text-moss capitalize">
+                  {{ order.metodoPago === 'mixto' ? 'Dividido (Mixto)' : order.metodoPago }}
+                </span>
+                @if (order.metodoPago === 'mixto' && (order.pagoEfectivo || order.pagoTransferencia)) {
+                  <span class="text-[10px] text-text-dark/70 font-mono block">
+                    💵 {{ formatPrice(order.pagoEfectivo || 0) }} / 📱 {{ formatPrice(order.pagoTransferencia || 0) }}
+                  </span>
+                }
               </div>
               @if (order.observaciones) {
               <div class="sm:max-w-[40%]">
@@ -350,7 +357,7 @@
 
   @if (activeTab === 'mis-pedidos') {
   <!-- Render My Orders Component -->
-  <app-my-orders [selectedDate]="selectedDate" (printOrder)="imprimirTicket($event)"
+  <app-my-orders [selectedDate]="selectedDate()" (printOrder)="imprimirTicket($event)"
     (manageOrder)="gestionarPedido($event)">
   </app-my-orders>
   }
@@ -386,9 +393,9 @@
         <div class="grid grid-cols-2 gap-2">
           @for (st of ['pendiente', 'en_preparacion', 'listo', 'entregado', 'cancelado']; track st) {
           <button (click)="editEstado = st" [class]="editEstado === st
-                  ? 'border-leaf bg-leaf/5 text-leaf font-bold'
-                  : 'border-cream/80 bg-cream/20 text-text-dark/70 hover:bg-cream/60 hover:text-moss'"
-            class="border rounded-xl py-2 px-3 text-xs capitalize text-center transition-all cursor-pointer">
+                  ? 'border-leaf/50 bg-leaf/10 text-leaf font-bold ring-2 ring-leaf/20 shadow-2xs'
+                  : 'border-cream/70 bg-cream/20 text-text-dark/70 hover:bg-cream/60 hover:text-moss'"
+            class="border rounded-2xl py-2.5 px-3 text-xs capitalize text-center transition-all cursor-pointer">
             {{ st.replace('_', ' ') }}
           </button>
           }
@@ -403,7 +410,7 @@
         </div>
         <button (click)="editEstaPagado = !editEstaPagado"
           [class]="editEstaPagado ? 'bg-emerald-500 text-cream' : 'bg-red-500 text-cream'"
-          class="px-4 py-1.5 rounded-xl font-bold text-xs shadow-sm transition-colors cursor-pointer">
+          class="px-4 py-2 rounded-2xl font-bold text-xs shadow-xs transition-colors cursor-pointer">
           {{ editEstaPagado ? 'Pagado' : 'Por Cobrar' }}
         </button>
       </div>
@@ -413,26 +420,104 @@
         <label class="text-[10px] uppercase tracking-wider text-text-dark/45 font-bold block mb-2">Método de
           Pago</label>
         <div class="grid grid-cols-3 gap-2">
-          @for (pm of ['por cobrar', 'efectivo', 'debito', 'credito', 'transferencia']; track pm) {
-          <button (click)="editMetodoPago = pm" [class]="editMetodoPago === pm
-                  ? 'border-leaf bg-leaf/5 text-leaf font-bold'
-                  : 'border-cream/80 bg-cream/20 text-text-dark/70 hover:bg-cream/60 hover:text-moss'"
-            class="border rounded-xl py-2 px-2.5 text-[11px] capitalize text-center transition-all cursor-pointer">
-            {{ pm }}
+          @for (pm of ['por cobrar', 'efectivo', 'debito', 'credito', 'transferencia', 'mixto']; track pm) {
+          <button (click)="selectMetodoPago(pm)" [class]="editMetodoPago === pm
+                  ? 'border-leaf/50 bg-leaf/10 text-leaf font-bold ring-2 ring-leaf/20 shadow-2xs'
+                  : 'border-cream/70 bg-cream/20 text-text-dark/70 hover:bg-cream/60 hover:text-moss'"
+            class="border rounded-2xl py-2.5 px-2.5 text-[11px] capitalize text-center transition-all cursor-pointer">
+            {{ pm === 'mixto' ? 'Dividido' : pm }}
           </button>
           }
         </div>
       </div>
+
+      <!-- Split Payment Slider Section (Minimalist with Soft Borders) -->
+      @if (editMetodoPago === 'mixto') {
+      <div class="bg-cream/35 rounded-2xl p-4 border border-cream/70 space-y-3.5 animate-fade-in shadow-2xs">
+        <!-- Header -->
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-moss">Dividir pago</span>
+          <span class="text-xs font-mono font-bold text-leaf bg-leaf/10 px-2.5 py-1 rounded-full border border-leaf/15">
+            Total: {{ formatPrice(orderToManage.total) }}
+          </span>
+        </div>
+
+        <!-- Slider Range -->
+        <div class="space-y-1.5 pt-0.5">
+          <input type="range"
+                 min="0"
+                 [max]="orderToManage.total"
+                 step="50"
+                 [ngModel]="editPagoEfectivo"
+                 (ngModelChange)="onSliderChange($event)"
+                 class="w-full h-2 bg-stone-200/80 rounded-full appearance-none cursor-pointer accent-leaf focus:outline-hidden" />
+          <div class="flex justify-between text-[11px] font-mono text-text-dark/60 px-0.5">
+            <span>Efectivo: {{ porcentajeEfectivo }}%</span>
+            <span>Transferencia: {{ porcentajeTransferencia }}%</span>
+          </div>
+        </div>
+
+        <!-- Inputs Efectivo & Transferencia with Soft Borders -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[10px] uppercase tracking-wider text-text-dark/50 font-bold block mb-1">Efectivo</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-text-dark/40 font-mono">$</span>
+              <input type="number"
+                     [ngModel]="editPagoEfectivo"
+                     (ngModelChange)="onEfectivoInputChange($event)"
+                     min="0"
+                     [max]="orderToManage.total"
+                     class="w-full bg-white/90 border border-cream/80 rounded-2xl pl-7 pr-3 py-2 text-xs font-mono font-semibold text-moss shadow-2xs focus:outline-hidden focus:border-leaf/60 focus:ring-2 focus:ring-leaf/15 focus:bg-white transition-all"
+                     placeholder="0" />
+            </div>
+          </div>
+
+          <div>
+            <label class="text-[10px] uppercase tracking-wider text-text-dark/50 font-bold block mb-1">Transferencia</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-text-dark/40 font-mono">$</span>
+              <input type="number"
+                     [ngModel]="editPagoTransferencia"
+                     (ngModelChange)="onTransferenciaInputChange($event)"
+                     min="0"
+                     [max]="orderToManage.total"
+                     class="w-full bg-white/90 border border-cream/80 rounded-2xl pl-7 pr-3 py-2 text-xs font-mono font-semibold text-moss shadow-2xs focus:outline-hidden focus:border-leaf/60 focus:ring-2 focus:ring-leaf/15 focus:bg-white transition-all"
+                     placeholder="0" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick preset buttons with Soft Pill Borders -->
+        <div class="flex items-center gap-1.5 pt-0.5">
+          <button type="button"
+                  (click)="setSplitPreset('efectivo-total')"
+                  class="flex-1 py-1.5 px-2 text-[10px] font-medium rounded-full border border-cream/70 bg-white/90 hover:bg-cream/70 text-text-dark/70 transition-all cursor-pointer text-center shadow-2xs">
+            Solo Efectivo
+          </button>
+          <button type="button"
+                  (click)="setSplitPreset('50-50')"
+                  class="flex-1 py-1.5 px-2 text-[10px] font-medium rounded-full border border-cream/70 bg-white/90 hover:bg-cream/70 text-text-dark/70 transition-all cursor-pointer text-center shadow-2xs">
+            50% / 50%
+          </button>
+          <button type="button"
+                  (click)="setSplitPreset('transferencia-total')"
+                  class="flex-1 py-1.5 px-2 text-[10px] font-medium rounded-full border border-cream/70 bg-white/90 hover:bg-cream/70 text-text-dark/70 transition-all cursor-pointer text-center shadow-2xs">
+            Solo Transf.
+          </button>
+        </div>
+      </div>
+      }
     </div>
 
-    <!-- Footer Actions -->
+    <!-- Footer Actions with Soft Borders -->
     <div class="flex gap-3 pt-2">
       <button (click)="orderToManage = null"
-        class="flex-1 py-3 px-4 rounded-xl border border-cream/80 text-text-dark/70 font-semibold text-xs hover:bg-cream transition-colors cursor-pointer">
+        class="flex-1 py-3 px-4 rounded-2xl border border-cream/80 text-text-dark/70 font-semibold text-xs hover:bg-cream transition-colors cursor-pointer">
         Cancelar
       </button>
       <button (click)="guardarGestionPedido()" [disabled]="isSaving"
-        class="flex-1 py-3 px-4 rounded-xl bg-leaf text-cream font-bold text-xs hover:bg-moss transition-colors shadow-md cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+        class="flex-1 py-3 px-4 rounded-2xl bg-leaf text-cream font-bold text-xs hover:bg-moss transition-colors shadow-sm cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
         @if (isSaving) {
           <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>

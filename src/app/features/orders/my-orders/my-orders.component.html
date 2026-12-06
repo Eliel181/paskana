@@ -1,6 +1,6 @@
 <div class="space-y-6">
   <!-- Loading skeleton grid -->
-  @if (isLoading) {
+  @if (isLoading()) {
   <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
     @for (s of [1,2,3]; track $index) {
     <div class="bg-white rounded-2xl border border-cream/70 p-5 space-y-4 animate-pulse">
@@ -21,9 +21,9 @@
   </div>
   }
 
-  @if (!isLoading) {
+  @if (!isLoading()) {
   <!-- Empty state -->
-  @if (orders.length === 0) {
+  @if (orders().length === 0) {
   <div class="bg-white border border-black/50 rounded-2xl p-12 text-center max-w-md mx-auto my-8">
     <div class="text-moss/35 flex justify-center mb-4">
       <svg class="w-12 h-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
@@ -37,7 +37,7 @@
   } @else {
   <!-- Orders Accordion List -->
   <div class="flex flex-col gap-3.5">
-    @for (order of orders; track order.id) {
+    @for (order of orders(); track order.id) {
     <div class="bg-white rounded-2xl border border-cream/80 overflow-hidden hover:shadow-md transition-all duration-300">
       
       <!-- Accordion Header Button -->
@@ -131,7 +131,14 @@
             <div class="border-t border-cream/60 pt-3 mt-2 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 text-xs">
               <div>
                 <span class="text-[9px] uppercase tracking-wider text-text-dark/40 font-bold block">Método de Pago</span>
-                <span class="font-semibold text-moss capitalize">{{ order.metodoPago }}</span>
+                <span class="font-semibold text-moss capitalize">
+                  {{ order.metodoPago === 'mixto' ? 'Dividido (Mixto)' : order.metodoPago }}
+                </span>
+                @if (order.metodoPago === 'mixto' && (order.pagoEfectivo || order.pagoTransferencia)) {
+                  <span class="text-[10px] text-text-dark/70 font-mono block">
+                    💵 {{ formatPrice(order.pagoEfectivo || 0) }} / 📱 {{ formatPrice(order.pagoTransferencia || 0) }}
+                  </span>
+                }
               </div>
               @if (order.observaciones) {
                 <div class="sm:max-w-[40%]">
