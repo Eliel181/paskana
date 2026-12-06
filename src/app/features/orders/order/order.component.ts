@@ -9,6 +9,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { BluetoothPrintService } from '../../../core/services/bluetooth-print.service';
+import { AlertService } from '../../../core/services/alert.service';
 
 @Component({
   selector: 'app-order',
@@ -23,6 +24,7 @@ export class OrderComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private subscription: Subscription | null = null;
+  private alertService = inject(AlertService);
 
   isCartOpen = false;
   isLoading = true;
@@ -107,13 +109,21 @@ export class OrderComponent implements OnInit, OnDestroy {
         this.isDelivery = !!order.paraLlevar;
         this.selectedTable = order.mesa || 1;
       } else {
-        console.error('Pedido no encontrado:', id);
-        alert('No se encontró el pedido.');
+        await this.alertService.open({
+          title: 'Error',
+          message: 'No se encontro el pedido.',
+          type: 'error'
+        });
+
         this.router.navigate(['/administracion/pedidos']);
       }
     } catch (err) {
       console.error('Error al cargar datos del pedido:', err);
-      alert('Error al cargar el pedido.');
+      this.alertService.open({
+        title: 'Error',
+        message: 'Error al cargar datos del pedido.',
+        type: 'error'
+      });
     } finally {
       this.isLoading = false;
     }
@@ -254,7 +264,11 @@ export class OrderComponent implements OnInit, OnDestroy {
           fechaActualizacion: new Date(),
           ...(this.isDelivery ? { paraLlevar: true, mesa: undefined } : { mesa: this.selectedTable, paraLlevar: false })
         });
-        alert('¡Pedido actualizado con éxito!');
+        await this.alertService.open({
+          title: 'Éxito',
+          message: '¡Pedido actualizado con éxito!',
+          type: 'success'
+        });
         this.router.navigate(['/administracion/pedidos']);
       } else {
         const user = this.authService.currentUser();
@@ -278,26 +292,46 @@ export class OrderComponent implements OnInit, OnDestroy {
         this.cartItems = [];
         this.generateOrderNumber();
         this.isCartOpen = false;
-        alert('¡Pedido confirmado con éxito!');
+
+        await this.alertService.open({
+          title: 'Éxito',
+          message: '¡Pedido confirmado con éxito!',
+          type: 'success'
+        });
+
         this.router.navigate(['/administracion/pedidos']);
       }
     } catch (err) {
       console.error('Error al procesar el pedido:', err);
-      alert('Hubo un error al guardar el pedido.');
+      this.alertService.open({
+        title: 'Error',
+        message: 'Hubo un error al guardar el pedido.',
+        type: 'error'
+      });
     } finally {
       this.isSubmitting = false;
     }
   }
 
-  cancelarPedido() {
+  async cancelarPedido() {
     if (this.isEditMode) {
-      if (confirm('¿Estás seguro de que deseas descartar los cambios?')) {
+      const confirmed = await this.alertService.open({
+        title: 'Descartar cambios',
+        message: '¿Estás seguro de que deseas descartar los cambios?',
+        type: 'warning'
+      });
+      if (confirmed) {
         this.router.navigate(['/administracion/pedidos']);
       }
     } else {
       if (this.cartItems.length === 0) return;
 
-      if (confirm('¿Estás seguro de que deseas cancelar el pedido actual?')) {
+      const confirmed = await this.alertService.open({
+        title: 'Cancelar pedido',
+        message: '¿Estás seguro de que deseas cancelar el pedido actual?',
+        type: 'warning'
+      });
+      if (confirmed) {
         this.cartItems = [];
         this.isCartOpen = false;
       }

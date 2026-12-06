@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CategoriaProducto, ImagenProducto, Producto } from '../../../core/interfaces/producto.model';
 import { FirestoreService } from '../../../core/services/firestore.service';
 import { CloudinaryService } from '../../../core/services/cloudinary.service';
+import { AlertService } from '../../../core/services/alert.service';
 
 @Component({
   selector: 'app-form-product',
@@ -17,6 +18,7 @@ export class FormProductComponent implements OnInit {
   private router = inject(Router);
   private firestoreService = inject(FirestoreService);
   private cloudinaryService = inject(CloudinaryService);
+  private alertService = inject(AlertService);
 
   productForm!: FormGroup;
   isEditMode = false;
@@ -104,7 +106,11 @@ export class FormProductComponent implements OnInit {
         }
       }
     } catch (err) {
-      console.error('Error al cargar datos del producto desde Firestore:', err);
+      this.alertService.open({
+        title: 'Error',
+        message: 'No se pudo cargar el producto.',
+        type: 'error'
+      })
     }
   }
 
@@ -145,7 +151,11 @@ export class FormProductComponent implements OnInit {
         // Modo edición sin nuevo archivo: reusar la imagen ya guardada
         imagenFinal = this.existingImage;
       } else {
-        console.error('No hay imagen seleccionada.');
+        this.alertService.open({
+          title: 'Error',
+          message: 'No hay imagen seleccionada.',
+          type: 'error'
+        })
         this.isUploading = false;
         return;
       }
@@ -165,17 +175,35 @@ export class FormProductComponent implements OnInit {
       };
 
       if (this.isEditMode && this.productId) {
+        //Update product
         await this.firestoreService.updateDocument<Producto>('productos', this.productId, productPayload);
+        await this.alertService.open({
+          title: 'Éxito',
+          message: 'Producto actualizado correctamente.',
+          type: 'success'
+        });
+
       } else {
+        //Add product
         await this.firestoreService.addDocument('productos', {
           ...productPayload,
           fechaCreacion: new Date()
+        });
+
+        await this.alertService.open({
+          title: 'Éxito',
+          message: 'Producto agregado correctamente.',
+          type: 'success'
         });
       }
 
       this.router.navigate(['/administracion/productos']);
     } catch (err) {
-      console.error('Error al guardar el producto:', err);
+      this.alertService.open({
+        title: 'Error',
+        message: 'Error al guardar el producto.',
+        type: 'error'
+      })
     } finally {
       this.isUploading = false;
     }
