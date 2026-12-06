@@ -2,6 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
+import { AlertService } from '../../../core/services/alert.service';
 import { Usuario } from '../../../core/interfaces/usuario.model';
 
 @Component({
@@ -13,6 +14,7 @@ import { Usuario } from '../../../core/interfaces/usuario.model';
 })
 export class UserProfileComponent implements OnInit {
   private authService = inject(AuthService);
+  private alertService = inject(AlertService);
   private location = inject(Location);
 
   currentUser = this.authService.currentUser;
@@ -52,6 +54,11 @@ export class UserProfileComponent implements OnInit {
       // Validar tipo de archivo
       if (!file.type.startsWith('image/')) {
         this.errorMessage = 'Por favor selecciona un archivo de imagen válido.';
+        this.alertService.open({
+          title: 'Archivo inválido',
+          message: this.errorMessage,
+          type: 'warning'
+        });
         return;
       }
 
@@ -99,8 +106,15 @@ export class UserProfileComponent implements OnInit {
     reader.readAsDataURL(file);
   }
 
-  removePhoto(): void {
-    this.perfilBase64 = '';
+  async removePhoto(): Promise<void> {
+    const confirmed = await this.alertService.open({
+      title: 'Eliminar foto',
+      message: '¿Estás seguro de que deseas quitar tu foto de perfil?',
+      type: 'warning'
+    });
+    if (confirmed) {
+      this.perfilBase64 = '';
+    }
   }
 
   goBack(): void {
@@ -110,6 +124,11 @@ export class UserProfileComponent implements OnInit {
   async saveProfile(): Promise<void> {
     if (!this.nombre.trim() || !this.apellido.trim()) {
       this.errorMessage = 'El nombre y apellido son obligatorios.';
+      this.alertService.open({
+        title: 'Campos requeridos',
+        message: this.errorMessage,
+        type: 'warning'
+      });
       return;
     }
 
@@ -126,12 +145,22 @@ export class UserProfileComponent implements OnInit {
       });
 
       this.successMessage = '¡Perfil actualizado correctamente!';
+      this.alertService.open({
+        title: '¡Perfil actualizado!',
+        message: this.successMessage,
+        type: 'success'
+      });
       setTimeout(() => {
         this.successMessage = null;
       }, 4000);
     } catch (err: any) {
       console.error('Error al guardar perfil:', err);
       this.errorMessage = err.message || 'Ocurrió un error al actualizar el perfil.';
+      this.alertService.open({
+        title: 'Error',
+        message: this.errorMessage ?? 'Ocurrió un error al actualizar el perfil.',
+        type: 'error'
+      });
     } finally {
       this.isSaving = false;
     }

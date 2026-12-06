@@ -1,1 +1,33 @@
-<p>custom-alert works!</p>
+<div *ngIf="show" class="fixed inset-0 bg-gray-900/30 backdrop-blur-sm flex items-center justify-center z-[9999]">
+  <div class="bg-white p-6 rounded-xl w-80 shadow-xl alert-anim">
+    <h2 class="text-xl text-center font-bold mb-2" [ngClass]="{
+          'text-[#2bd993]': type === 'success',
+          'text-[#ff6347]': type === 'error',
+          'text-[#f2ae41]': type === 'warning',
+          'text-[#f2ae42]': type === 'info'
+        }">
+      {{ title }}
+    </h2>
+
+    <div class="flex justify-center mb-4">
+      <ng-lottie [options]="options" background="transparent" width="150px" height="150px"></ng-lottie>
+    </div>
+
+    <p class="mb-4 text-center text-gray-700">{{ message }}</p>
+
+    <div class="flex items-center justify-center gap-2">
+      <button class="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400 cursor-pointer" (click)="onCancel()">
+        Cancelar
+      </button>
+
+      <button class="px-4 py-2 rounded text-white cursor-pointer transition-colors" [ngClass]="{
+          'bg-emerald-500 hover:bg-emerald-600': type === 'success',
+          'bg-rose-500 hover:bg-rose-600': type === 'error',
+          'bg-amber-500 hover:bg-amber-600': type === 'warning',
+          'bg-blue-500 hover:bg-blue-600': type === 'info'
+        }" (click)="onConfirm()">
+        Aceptar
+      </button>
+    </div>
+  </div>
+</div>

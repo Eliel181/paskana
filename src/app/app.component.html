@@ -3,3 +3,7 @@
 } @else {
 <router-outlet />
 }
+
+<app-custom-alert [show]="alert.show()" [title]="alert.title()" [message]="alert.message()" [type]="alert.type()"
+    (confirm)="alert.confirm()" (cancel)="alert.cancel()">
+</app-custom-alert>
