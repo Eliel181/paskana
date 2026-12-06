@@ -23,6 +23,24 @@
                     </svg>
                 </div>
 
+                <!-- View Mode Toggle (Mobile) -->
+                <div class="flex bg-cream/80 p-0.5 rounded-xl border border-cream/90 shrink-0">
+                    <button (click)="viewMode = 'grid'" title="Vista Miniatura"
+                        [class]="viewMode === 'grid' ? 'bg-white text-moss shadow-2xs' : 'text-text-dark/50'"
+                        class="p-1.5 rounded-lg transition-all cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                        </svg>
+                    </button>
+                    <button (click)="viewMode = 'list'" title="Vista Lista"
+                        [class]="viewMode === 'list' ? 'bg-white text-moss shadow-2xs' : 'text-text-dark/50'"
+                        class="p-1.5 rounded-lg transition-all cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                </div>
+
                 <!-- Order Type Toggle -->
                 <div class="flex bg-cream/80 p-0.5 rounded-xl border border-cream/90 shrink-0">
                     <button (click)="isDelivery = false"
@@ -66,6 +84,24 @@
                     <span>{{ cat.label }}</span>
                 </button>
                 }
+            </div>
+
+            <!-- View Mode Toggle (Desktop) -->
+            <div class="flex bg-cream p-1 rounded-xl border border-cream/80 shrink-0">
+                <button (click)="viewMode = 'grid'" title="Vista Miniatura"
+                    [class]="viewMode === 'grid' ? 'bg-white text-moss shadow-sm' : 'text-text-dark/50 hover:text-moss'"
+                    class="p-1.5 rounded-lg transition-all cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                    </svg>
+                </button>
+                <button (click)="viewMode = 'list'" title="Vista Lista"
+                    [class]="viewMode === 'list' ? 'bg-white text-moss shadow-sm' : 'text-text-dark/50 hover:text-moss'"
+                    class="p-1.5 rounded-lg transition-all cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
             </div>
 
             <!-- Order type toggle -->
@@ -125,6 +161,7 @@
             }
 
             @if (!isLoading) {
+            @if (viewMode === 'grid') {
             <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
                 @for (item of filteredItems; track item.id) {
                 <div (click)="addToCart(item)"
@@ -176,6 +213,47 @@
                 </div>
                 }
             </div>
+            } @else {
+            <!-- List View (without photos) -->
+            <div class="flex flex-col gap-2">
+                @for (item of filteredItems; track item.id) {
+                <div (click)="addToCart(item)"
+                    class="group bg-white rounded-2xl border border-cream/70 px-4 py-3 hover:shadow-sm hover:border-leaf-light/40 active:scale-[0.99] transition-all duration-150 flex items-center justify-between gap-3 cursor-pointer">
+                    <div class="min-w-0 flex-1">
+                        <h3 class="font-display font-bold text-moss text-sm leading-tight truncate">{{ item.nombre }}</h3>
+                        <p class="text-text-dark/55 text-[11px] truncate mt-0.5">{{ item.descripcion || 'Sin descripción' }}</p>
+                    </div>
+                    <div class="flex items-center gap-2.5 shrink-0">
+                        <span class="font-bold text-leaf text-sm font-mono">{{ formatPrice(item.precio) }}</span>
+                        @if (canBeHalf(item)) {
+                        <button (click)="addHalfToCart(item, $event)"
+                            title="Agregar media porción"
+                            class="h-8 px-2.5 rounded-full border border-amber-400 text-amber-600 bg-amber-50 hover:bg-amber-400 hover:text-white text-xs font-bold transition-all duration-150 shadow-sm cursor-pointer shrink-0">
+                            ½
+                        </button>
+                        }
+                        <button (click)="addToCart(item); $event.stopPropagation()"
+                            class="w-8 h-8 rounded-full bg-gradient-to-br from-leaf to-earth text-cream flex items-center justify-center hover:from-moss hover:to-leaf hover:scale-105 transition-all duration-150 shadow-sm cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                } @empty {
+                <div class="text-center py-16 bg-white/40 rounded-2xl border border-cream/50 p-6">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-leaf-light/60 mb-3"
+                        fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                            d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                    <p class="text-moss font-display text-base font-semibold mb-1">Próximamente</p>
+                    <p class="text-text-dark/60 text-xs">Estamos preparando nuevas delicias para esta categoría.</p>
+                </div>
+                }
+            </div>
+            }
             }
         </div>
     </section>

@@ -6,6 +6,7 @@ import { CustomAlertComponent } from './shared/custom-alert/custom-alert.compone
 import { AlertService } from './core/services/alert.service';
 import { AuthService } from './core/services/auth.service';
 import { SpinnerOverlayComponent } from './shared/spinner-overlay/spinner-overlay.component';
+import * as AOS from 'aos';
 
 @Component({
   selector: 'app-root',
@@ -27,5 +28,8 @@ export class AppComponent implements OnInit {
         setTimeout(() => (window as any).HSStaticMethods?.autoInit(), 100);
       }
     });
+
+    AOS.init();
+    window.addEventListener('load', AOS.refresh);
   }
 }

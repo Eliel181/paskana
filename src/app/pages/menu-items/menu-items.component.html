@@ -67,7 +67,7 @@
         @if (!isLoading) {
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
             @for (item of filteredItems; track item.id) {
-            <div class="relative max-w-sm mx-auto w-full group">
+            <div class="relative max-w-sm mx-auto w-full group" data-aos="fade-up" data-aos-duration="500">
                 <div
                     class="bg-white rounded-3xl overflow-hidden shadow-md border border-cream/70 hover:border-blossom/20 transition-all duration-500 hover:shadow-2xl hover:shadow-leaf/5 hover:-translate-y-2 h-full flex flex-col justify-between">
                     <div>
@@ -102,7 +102,8 @@
                                         <path stroke-linecap="round" stroke-linejoin="round"
                                             d="M18 8h1a3 3 0 0 1 0 6h-1M2 8h16v7a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM10 8c0-3-2-3-2-5M8 1h4v2H8z" />
                                     </svg>
-                                    } @else if (item.categoria === 'bebida' || item.categoria === 'jugo' || item.categoria === 'licuado') {
+                                    } @else if (item.categoria === 'bebida' || item.categoria === 'jugo' ||
+                                    item.categoria === 'licuado') {
                                     <!-- Glass with straw/drink icon -->
                                     <svg xmlns="http://www.w3.org/2000/svg"
                                         class="h-10 w-10 transition-transform duration-500 group-hover:scale-110"
@@ -121,7 +122,8 @@
                                         <circle cx="12" cy="5.5" r="1" fill="currentColor" />
                                     </svg>
                                     } @else if (item.categoria === 'sandwich' || item.categoria === 'tostado' ||
-                                    item.categoria === 'minuta' || item.categoria === 'pizza' || item.categoria === 'papas') {
+                                    item.categoria === 'minuta' || item.categoria === 'pizza' || item.categoria ===
+                                    'papas') {
                                     <!-- Sandwich/Toast/Food icon -->
                                     <svg xmlns="http://www.w3.org/2000/svg"
                                         class="h-10 w-10 transition-transform duration-500 group-hover:scale-110"

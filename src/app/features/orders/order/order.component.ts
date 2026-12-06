@@ -35,6 +35,7 @@ export class OrderComponent implements OnInit, OnDestroy {
   productos: Producto[] = [];
   filteredItems: Producto[] = [];
   selectedCategory = 'todos';
+  viewMode: 'grid' | 'list' = 'grid';
 
   // Cart state
   cartItems: PedidoItem[] = [];
