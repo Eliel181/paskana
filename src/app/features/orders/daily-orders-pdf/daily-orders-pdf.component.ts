@@ -168,17 +168,17 @@ export class DailyOrdersPdfComponent {
         },
         ...(totalPorCobrar > 0
           ? [
-              {
-                columns: [
-                  summaryCards[4],
-                  { width: '*', text: '' },
-                  { width: '*', text: '' },
-                  { width: '*', text: '' }
-                ],
-                columnGap: 8,
-                margin: [0, 0, 0, 10]
-              }
-            ]
+            {
+              columns: [
+                summaryCards[4],
+                { width: '*', text: '' },
+                { width: '*', text: '' },
+                { width: '*', text: '' }
+              ],
+              columnGap: 8,
+              margin: [0, 0, 0, 10]
+            }
+          ]
           : []),
 
         // Total del Día Banner
@@ -254,7 +254,13 @@ export class DailyOrdersPdfComponent {
       }
     };
 
-    pdfMake.createPdf(docDefinition).open();
+    const d = this.selectedDate();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const fileName = `${yyyy}-${mm}-${dd}.pdf`;
+
+    pdfMake.createPdf(docDefinition).download(fileName);
   }
 
   private buildSummaryCard(title: string, amount: number, style: PaymentStyle): any {
